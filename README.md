@@ -270,6 +270,9 @@ python -m venv .venv
 docker compose up -d --build     # 数据卷挂到 ./data，令牌见 data/admin.token
 ```
 
+> 说明：开发机未安装 Docker，**容器构建路径未实测**；`Dockerfile` 按非 root 用户、
+> `VOLUME /data`、`HEALTHCHECK` 规范编写，与本地 `python -m venari serve` 使用同一入口。
+
 Makefile 快捷方式：`make install / test / lint / seed / run / bench / scenarios`。
 
 常用环境变量：`VENARI_DATA`、`VENARI_MEMTABLE_DOCS`、`VENARI_REFRESH_INTERVAL_MS`、
