@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Venari 检索控制台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>V</text></svg>" />
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#ffffff; --ink:#1b1f24; --muted:#6b7280;
+    --line:#e4e7eb; --accent:#0f766e; --accent-soft:#e6f2f0;
+    --warn:#b45309; --bad:#b91c1c; --ok:#15803d; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:14px 20px;background:var(--panel);
+    border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  header h1{font-size:16px;margin:0;letter-spacing:.4px}
+  header .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:1px 8px}
+  header .spacer{flex:1}
+  .token{display:flex;gap:6px;align-items:center}
+  input,select,textarea,button{font:inherit;color:inherit}
+  input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 9px;
+    background:#fbfcfd;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);background:#fff}
+  button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;
+    cursor:pointer;transition:.15s}
+  button:hover{border-color:#c9ced6}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.primary:hover{filter:brightness(1.05)}
+  button.ghost{background:transparent}
+  button.danger{color:var(--bad);border-color:#f0c9c9}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;padding:16px 20px 40px;
+    max-width:1400px;margin:0 auto}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px}
+  .panel h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:600;
+    letter-spacing:.6px;text-transform:uppercase}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .idx{border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;
+    display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .idx:hover{border-color:#c9ced6;background:#fafbfc}
+  .idx.active{border-color:var(--accent);background:var(--accent-soft)}
+  .idx b{font-weight:600}
+  .idx small{color:var(--muted);font-variant-numeric:tabular-nums}
+  .searchbar{display:flex;gap:8px}
+  .searchbar input[type=search]{flex:1;padding:10px 12px;font-size:15px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .filters select,.filters input{padding:5px 8px;font-size:13px}
+  .meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;
+    margin:10px 0 4px;font-variant-numeric:tabular-nums}
+  .meta b{color:var(--ink);font-weight:600}
+  .facet{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;
+    cursor:pointer;background:#fff}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .hit{border-top:1px solid var(--line);padding:12px 2px}
+  .hit:first-of-type{border-top:none}
+  .hit h3{margin:0 0 4px;font-size:15px;font-weight:600}
+  .hit h3 a{color:var(--ink);text-decoration:none}
+  .hit h3 a:hover{color:var(--accent)}
+  .hit p{margin:4px 0;color:#374151}
+  .hit .kv{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+  .hit em{background:#fff3c4;font-style:normal;border-radius:3px;padding:0 2px}
+  .score{float:right;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);padding:26px 0;text-align:center}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);
+    font-variant-numeric:tabular-nums}
+  th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase}
+  .ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;
+    font-size:12px;max-height:340px}
+  details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:8px}
+  .toast{position:fixed;right:20px;bottom:20px;background:#111827;color:#fff;
+    padding:10px 14px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(8px);
+    transition:.2s;pointer-events:none;max-width:420px}
+  .toast.show{opacity:1;transform:none}
+  .toast.bad{background:#7f1d1d}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hint{color:var(--muted);font-size:12px}
+  @media (max-width:960px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Venari</h1>
+  <span class="tag">段式倒排 · 分片副本 · BM25</span>
+  <span class="spacer"></span>
+  <div class="token">
+    <input id="token" type="password" placeholder="填写 API Token" size="26" />
+    <button class="primary" id="connect">连接</button>
+  </div>
+</header>
+
+<main>
+  <div class="stack">
+    <section class="panel">
+      <h2>索引</h2>
+      <div id="indices" class="stack"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="newIndex" placeholder="新索引名，如 articles" size="14" />
+        <button id="createIndex">创建</button>
+      </div>
+      <div class="hint" id="createHint">默认 2 分片 / 1 副本，语料 schema 见 seed 命令。</div>
+    </section>
+
+    <section class="panel">
+      <h2>运维操作</h2>
+      <div class="grid2">
+        <button id="refreshBtn">刷新可见</button>
+        <button id="mergeBtn">强制合并</button>
+        <button id="snapshotBtn">创建快照</button>
+        <button id="restoreBtn">恢复最近快照</button>
+        <button id="pauseBtn">暂停副本</button>
+        <button id="resumeBtn">恢复副本</button>
+      </div>
+      <div id="snapshots" class="hint" style="margin-top:10px"></div>
+    </section>
+
+    <section class="panel">
+      <h2>写入 / 删除文档</h2>
+      <div class="stack">
+        <input id="docId" placeholder="文档 ID" />
+        <textarea id="docBody" rows="5" spellcheck="false"
+          placeholder='{"title":"标题","body":"正文","category":"storage"}'></textarea>
+        <div class="row">
+          <button id="putDoc">写入（立即刷新）</button>
+          <button class="danger" id="delDoc">删除</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <h2>检索</h2>
+      <div class="searchbar">
+        <input id="q" type="search" placeholder="输入关键词，例如：索引 / 分片 / 合并" />
+        <button class="primary" id="searchBtn">检索</button>
+      </div>
+      <div class="filters">
+        <select id="mode">
+          <option value="all">全文（标题+正文）</option>
+          <option value="title">仅标题</option>
+          <option value="body">仅正文</option>
+          <option value="phrase">短语（正文）</option>
+        </select>
+        <select id="sort">
+          <option value="_score">按相关性</option>
+          <option value="views">按浏览量</option>
+          <option value="published_at">按发布时间</option>
+          <option value="rating">按评分</option>
+        </select>
+        <select id="size">
+          <option>10</option><option>20</option><option>50</option>
+        </select>
+        <button class="ghost" id="dslToggle">高级 DSL</button>
+      </div>
+      <div class="facet" id="facets"></div>
+      <div class="meta" id="meta"></div>
+      <div id="results"><div class="empty">连接后输入关键词开始检索</div></div>
+      <details id="dslBox" hidden>
+        <summary>原始请求 / 响应</summary>
+        <textarea id="dslText" rows="8" spellcheck="false" style="width:100%;margin-top:8px"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button id="dslRun">执行 DSL</button>
+          <span class="hint">支持 match / match_phrase / term / terms / range / exists / prefix / bool</span>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>分片与副本</h2>
+      <div id="stats" class="empty">尚无索引</div>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {token:"", index:null, category:null, lastResponse:null, indices:[]};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+  {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (n) => new Intl.NumberFormat("zh-CN").format(n ?? 0);
+
+function toast(msg, bad){
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (bad ? " bad" : "");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = "toast"; }, 2800);
+}
+
+async function api(path, opts={}){
+  const headers = Object.assign({"Authorization":"Bearer " + state.token}, opts.headers || {});
+  if (opts.body && typeof opts.body !== "string"){
+    headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(opts.body);
+  }
+  const resp = await fetch(path, Object.assign({}, opts, {headers}));
+  const text = await resp.text();
+  let data;
+  try { data = text ? JSON.parse(text) : {}; } catch(e){ data = {raw:text}; }
+  if (!resp.ok){
+    const err = data && data.error ? data.error : {message: resp.status + " " + resp.statusText};
+    const e = new Error(err.message || "请求失败");
+    e.code = err.code; e.status = resp.status; e.details = err.details;
+    throw e;
+  }
+  return data;
+}
+
+function tokenFromUrl(){
+  const p = new URLSearchParams(location.search);
+  return p.get("token") || localStorage.getItem("venari.token") || "";
+}
+
+async function connect(){
+  state.token = $("token").value.trim() || tokenFromUrl();
+  if (!state.token){ toast("请先填写 Token", true); return; }
+  localStorage.setItem("venari.token", state.token);
+  try {
+    await api("/v1/whoami");
+    toast("已连接");
+    const params = new URLSearchParams(location.search);
+    const wanted = params.get("index");
+    if (wanted && state.indices.some(i => i.index === wanted)) state.index = wanted;
+    await loadIndices();
+    if (params.get("q")){
+      $("q").value = params.get("q");
+      await doSearch();
+    }
+  } catch (e){
+    toast("连接失败：" + e.message, true);
+  }
+}
+
+async function loadIndices(){
+  const data = await api("/v1/indices");
+  state.indices = data.items || [];
+  const box = $("indices");
+  if (!state.indices.length){
+    box.innerHTML = '<div class="empty">还没有索引，先创建一个</div>';
+    state.index = null; $("stats").textContent = "尚无索引";
+    return;
+  }
+  if (!state.index || !state.indices.some(i => i.index === state.index)){
+    state.index = state.indices[0].index;
+  }
+  box.innerHTML = state.indices.map(item => `
+    <div class="idx ${item.index === state.index ? "active" : ""}" data-index="${esc(item.index)}">
+      <span><b>${esc(item.index)}</b><br><small>${fmt(item.docs)} 文档 · ${item.settings.shards} 分片</small></span>
+      <small>副本 ${item.settings.replicas}</small>
+    </div>`).join("");
+  box.querySelectorAll(".idx").forEach(el => el.onclick = () => {
+    state.index = el.dataset.index; state.category = null;
+    loadIndices(); loadStats(); loadSnapshots();
+    $("results").innerHTML = '<div class="empty">切换索引完成，点击检索</div>';
+    $("meta").textContent = "";
+  });
+  await loadStats();
+  await loadSnapshots();
+}
+
+async function loadStats(){
+  if (!state.index) return;
+  try {
+    const stats = await api(`/v1/indices/${state.index}/stats`);
+    const rows = [];
+    stats.shards.forEach(shard => {
+      rows.push(`<tr><td>${esc(shard.shard)}</td><td>${fmt(shard.docs)}</td>
+        <td>${shard.segments}</td><td>${shard.memtable_docs}</td>
+        <td>${shard.tombstones}</td><td class="ok">主</td></tr>`);
+      (shard.replicas || []).forEach(rep => {
+        const lagCls = rep.lag > 0 ? "warn" : "ok";
+        rows.push(`<tr><td>${esc(rep.shard)}</td><td>${fmt(rep.docs)}</td>
+          <td>${rep.segments}</td><td>${rep.memtable_docs}</td>
+          <td>${rep.tombstones}</td>
+          <td class="${lagCls}">${rep.paused ? "暂停" : "延迟 " + rep.lag}</td></tr>`);
+      });
+    });
+    $("stats").innerHTML = `
+      <div class="meta">
+        <span>文档 <b>${fmt(stats.docs)}</b></span>
+        <span>段 <b>${stats.segments}</b></span>
+        <span>内存缓冲 <b>${fmt(stats.memtable_docs)}</b></span>
+        <span>墓碑 <b>${fmt(stats.tombstones)}</b></span>
+        <span>段缓存命中 <b>${stats.cache.hits}</b> / 未命中 <b>${stats.cache.misses}</b></span>
+      </div>
+      <table><thead><tr><th>分片</th><th>文档</th><th>段</th><th>缓冲</th><th>墓碑</th><th>角色/延迟</th></tr></thead>
+      <tbody>${rows.join("")}</tbody></table>`;
+  } catch(e){
+    $("stats").innerHTML = `<div class="bad">${esc(e.message)}</div>`;
+  }
+}
+
+async function loadSnapshots(){
+  if (!state.index) return;
+  try {
+    const data = await api(`/v1/indices/${state.index}/snapshots`);
+    const items = data.items || [];
+    $("snapshots").innerHTML = items.length
+      ? "最近快照：" + items.slice(0,3).map(s =>
+          `<code>${esc(s.snap_id)}</code>（${fmt(s.doc_count)} 文档）`).join(" · ")
+      : "还没有快照";
+    state.lastSnapshot = items[0] || null;
+  } catch(e){ $("snapshots").textContent = e.message; }
+}
+
+function buildBody(){
+  const kw = $("q").value.trim();
+  const mode = $("mode").value;
+  const sortKey = $("sort").value;
+  const size = parseInt($("size").value, 10);
+  const body = {from:0, size, highlight:{fields:["title","body"]},
+    aggs:{cat:{terms:{field:"category", size:8}}}};
+  const clauses = [];
+  if (!kw){
+    body.query = {match_all:{}};
+  } else if (mode === "title"){
+    body.query = {match:{title:kw}};
+  } else if (mode === "body"){
+    body.query = {match:{body:kw}};
+  } else if (mode === "phrase"){
+    body.query = {match_phrase:{body:{query:kw, slop:1}}};
+  } else {
+    body.query = {bool:{should:[{match:{title:kw}},{match:{body:kw}}], minimum_should_match:1}};
+  }
+  if (state.category){
+    clauses.push({term:{category:state.category}});
+  }
+  if (clauses.length){
+    body.query = {bool:{must:[body.query], filter:clauses}};
+  }
+  body.sort = sortKey === "_score" ? [{_score:"desc"}] : [{views:"desc"}];
+  if (sortKey !== "_score" && sortKey !== "views"){
+    body.sort = [{[sortKey]:"desc"}];
+  }
+  return body;
+}
+
+function renderFacets(aggs){
+  const buckets = (aggs && aggs.cat && aggs.cat.buckets) || [];
+  const box = $("facets");
+  if (!buckets.length){ box.innerHTML = ""; return; }
+  box.innerHTML = buckets.map(b =>
+    `<span class="chip ${state.category === b.key ? "on" : ""}" data-cat="${esc(b.key)}">
+      ${esc(b.key)} · ${b.count}</span>`).join("");
+  box.querySelectorAll(".chip").forEach(el => el.onclick = () => {
+    state.category = state.category === el.dataset.cat ? null : el.dataset.cat;
+    doSearch();
+  });
+}
+
+function renderHits(data){
+  const hits = data.hits || [];
+  $("meta").innerHTML = `命中 <b>${fmt(data.total)}</b> 条 · 耗时 <b>${data.took_ms}</b> ms
+    · 分片 <b>${data._shards.successful}/${data._shards.total}</b>
+    ${data.timed_out ? ' · <span class="bad">已超时，结果为部分数据</span>' : ""}
+    ${data._shards.degraded.length ? ' · <span class="warn">副本延迟过高，已降级到主分片</span>' : ""}`;
+  if (!hits.length){ $("results").innerHTML = '<div class="empty">没有命中</div>'; return; }
+  $("results").innerHTML = hits.map(h => {
+    const f = h.fields || {};
+    const title = (h.highlight && h.highlight.title) ? h.highlight.title[0] : esc(f.title || h._id);
+    const bodyFrag = (h.highlight && h.highlight.body) ? h.highlight.body[0] : esc(f.body || "");
+    const kv = Object.entries(f).filter(([k]) => !["title","body"].includes(k))
+      .map(([k,v]) => `<span>${esc(k)}: ${esc(v)}</span>`).join("");
+    return `<article class="hit">
+      <span class="score">${h._score} · v${h._version}</span>
+      <h3><a href="#" data-doc="${esc(h._id)}">${title}</a></h3>
+      <p>${bodyFrag}</p>
+      <div class="kv"><span class="muted">${esc(h._id)} @ ${esc(h._shard)}</span>${kv}</div>
+    </article>`;
+  }).join("");
+  $("results").querySelectorAll("a[data-doc]").forEach(a => a.onclick = (ev) => {
+    ev.preventDefault(); openDoc(a.dataset.doc);
+  });
+}
+
+async function openDoc(id){
+  if (!state.index) return;
+  try {
+    const doc = await api(`/v1/indices/${state.index}/docs/${encodeURIComponent(id)}`);
+    $("docId").value = id;
+    $("docBody").value = JSON.stringify(doc.fields, null, 2);
+    toast("已载入文档 " + id);
+  } catch(e){ toast("读取失败：" + e.message, true); }
+}
+
+async function doSearch(){
+  if (!state.index){ toast("请先创建或选择索引", true); return; }
+  const body = buildBody();
+  $("dslText").value = JSON.stringify(body, null, 2);
+  try {
+    const data = await api(`/v1/indices/${state.index}/search`, {method:"POST", body});
+    state.lastResponse = data;
+    renderFacets(data.aggs);
+    renderHits(data);
+  } catch(e){
+    toast("检索失败：" + e.message, true);
+  }
+}
+
+async function runDsl(){
+  if (!state.index) return;
+  let body;
+  try { body = JSON.parse($("dslText").value); }
+  catch(e){ toast("DSL 不是合法 JSON", true); return; }
+  try {
+    const data = await api(`/v1/indices/${state.index}/search`, {method:"POST", body});
+    state.lastResponse = data;
+    renderFacets(data.aggs); renderHits(data);
+    toast("DSL 执行完成");
+  } catch(e){ toast("DSL 执行失败：" + e.message, true); }
+}
+
+async function action(label, fn){
+  try { const r = await fn(); toast(label + "完成"); await loadStats(); await loadIndices(); return r; }
+  catch(e){ toast(label + "失败：" + e.message, true); }
+}
+
+$("connect").onclick = connect;
+$("searchBtn").onclick = doSearch;
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+$("dslToggle").onclick = () => {
+  const box = $("dslBox"); box.hidden = !box.hidden;
+  if (!box.hidden && !$("dslText").value) $("dslText").value = JSON.stringify(buildBody(), null, 2);
+};
+$("dslRun").onclick = runDsl;
+$("createIndex").onclick = () => {
+  const name = $("newIndex").value.trim();
+  if (!name){ toast("请填写索引名", true); return; }
+  action("创建索引", async () => {
+    await api("/v1/indices", {method:"POST", body:{
+      name, settings:{shards:2, replicas:1},
+      mapping:{fields:{
+        title:{type:"text", boost:2.5}, summary:{type:"text", boost:1.2},
+        body:{type:"text"}, category:{type:"keyword"}, author:{type:"keyword"},
+        tags:{type:"keyword"}, published_at:{type:"date"}, views:{type:"int"},
+        rating:{type:"float"}
+      }, default_fields:["title","summary","body"]}}});
+    state.index = name; $("newIndex").value = "";
+  });
+};
+$("refreshBtn").onclick = () => action("刷新", () => api(`/v1/indices/${state.index}/refresh`, {method:"POST"}));
+$("mergeBtn").onclick = () => action("强制合并", () => api(`/v1/indices/${state.index}/merge`, {method:"POST", body:{force:true}}));
+$("snapshotBtn").onclick = () => action("创建快照", async () => {
+  const r = await api(`/v1/indices/${state.index}/snapshots`, {method:"POST"});
+  await loadSnapshots(); return r;
+});
+$("restoreBtn").onclick = () => {
+  if (!state.lastSnapshot){ toast("没有可用快照", true); return; }
+  action("恢复快照", () => api(
+    `/v1/indices/${state.index}/snapshots/${state.lastSnapshot.snap_id}/restore`, {method:"POST"}));
+};
+$("pauseBtn").onclick = () => action("暂停副本", () => api(`/v1/indices/${state.index}/replicas/pause`, {method:"POST", body:{}}));
+$("resumeBtn").onclick = () => action("恢复副本", () => api(`/v1/indices/${state.index}/replicas/resume`, {method:"POST", body:{}}));
+$("putDoc").onclick = () => {
+  const id = $("docId").value.trim();
+  if (!id){ toast("请填写文档 ID", true); return; }
+  let fields;
+  try { fields = JSON.parse($("docBody").value || "{}"); }
+  catch(e){ toast("文档 JSON 非法", true); return; }
+  action("写入文档", () => api(
+    `/v1/indices/${state.index}/docs/${encodeURIComponent(id)}?refresh=true`,
+    {method:"PUT", body:{fields}}));
+};
+$("delDoc").onclick = () => {
+  const id = $("docId").value.trim();
+  if (!id){ toast("请填写文档 ID", true); return; }
+  action("删除文档", () => api(
+    `/v1/indices/${state.index}/docs/${encodeURIComponent(id)}?refresh=true`, {method:"DELETE"}));
+};
+
+(function init(){
+  const t = tokenFromUrl();
+  if (t){ $("token").value = t; connect(); }
+})();
+</script>
+</body>
+</html>

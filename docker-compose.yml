@@ -1,0 +1,24 @@
+services:
+  venari:
+    build: .
+    image: venari:0.1.0
+    ports:
+      - "8080:8080"
+    environment:
+      VENARI_DATA: /data
+      VENARI_MEMTABLE_DOCS: "2000"
+      VENARI_REFRESH_INTERVAL_MS: "500"
+      VENARI_AUTO_MERGE: "true"
+      VENARI_DEFAULT_TIMEOUT_MS: "500"
+      VENARI_RATE_PER_SEC: "2000"
+      VENARI_RATE_BURST: "4000"
+      # 首次启动没有密钥时写入 /data/admin.token；也可用固定令牌方便自动化
+      VENARI_BOOTSTRAP_KEY: ""
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
